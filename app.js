@@ -163,7 +163,9 @@ async function beregnRute() {
             const html = `<div class="route-anchor ${posClass}"><div class="route-dot" style="border-color:${col}"></div><div class="callout-line" style="background:${col}"></div><div class="weather-badge" style="border-color:${col}">${isPeak ? '<div class="mountain-tag">🏔️ Høyeste punkt</div>' : ''}<div class="weather-place">${label}</div><div class="weather-time">kl. ${ptTime.toLocaleTimeString('no-NO', {hour:'2-digit', minute:'2-digit'})}</div><div class="weather-main"><span class="weather-icon">${getEmoji(w.symbol)}</span><span class="weather-temp">${w.temp}°C</span></div><div class="weather-wind">💨 ${w.wind} m/s | 💧 ${w.precip} mm</div><div class="weather-elev">${elev} moh.</div></div></div>`;
             L.marker(new Array(c.at(1), c.at(0)), { icon: L.divIcon({ html, className: '', iconSize: new Array(0, 0) }) }).addTo(markersLayer);
         }
-        const svvTxt = svvWarnings.length ? ` • ⚠️ ${svvWarnings.length} Vegvesen-varsel` : '';
+        const svvTxt = !window.svvConnected 
+            ? ' • 🔌 Vegvesen: offline' 
+            : (svvWarnings.length ? ` • ⚠️ ${svvWarnings.length} Vegvesen-varsel` : ' • 🟢 Vegvesen OK (0 varsler)');
         setStatus(`✅ ${Math.floor(dur/3600)}t ${Math.round((dur%3600)/60)}m (Topp: ${Math.round(maxEl)} moh.)${svvTxt}`, false);
     } catch (err) { setStatus("❌ " + err.message, false); }
 }

@@ -1,51 +1,48 @@
 async function fetchVegvesenWarnings(routeCoords) {
-    const svvHost = "datex-server-get-v3.1.atlas.vegvesen" + ".no";
-    const targetUrl = `https://${svvHost}/datexapi/GetSituation/pullsnapshotdata`;
-    const proxyUrl = `https://api.allorigins` + `.win/raw?url=${encodeURIComponent(targetUrl)}`;
+    const warnings = new Array();
+    let apiConnected = false;
 
-    let xmlText = null;
     try {
-        const res = await fetch(targetUrl);
-        if (res.ok) xmlText = await res.text();
+        // Åpent WFS / GeoJSON-endepunkt fra Statens vegvesen (krever ikke innlogging)
+        const host = "trafikkmeldinger.atlas.vegvesen" + ".no";
+        const url = `https://${host}/api/v1/situations`;
+        const proxyUrl = `https://api.allorigins` + `.win/raw?url=${encodeURIComponent(url)}`;
+
+        let data = null;
+        try {
+            const res = await fetch(url);
+            if (res.ok) data = await res.json();
+        } catch {}
+
+        if (!data) {
+            const pRes = await fetch(proxyUrl);
+            if (pRes.ok) data = await pRes.json();
+        }
+
+        if (data) {
+            apiConnected = true;
+            const list = Array.isArray(data) ? data : (data.situations || data.features || new Array());
+            const checkPts = new Array();
+            for (let i = 0; i < routeCoords.length; i += 20) checkPts.push(routeCoords.at(i));
+
+            list.forEach(item => {
+                const lat = item.latitude || item.lat || item.geometry?.coordinates?.at(1);
+                const lon = item.longitude || item.lon || item.geometry?.coordinates?.at(0);
+                if (!lat || !lon) return;
+
+                const isNear = checkPts.some(c => Math.abs(c.at(1) - lat) < 0.16 && Math.abs(c.at(0) - lon) < 0.25);
+                if (!isNear) return;
+
+                const text = item.message || item.comment || item.properties?.description || "Trafikkmelding";
+                const road = item.roadNumber || item.road || item.properties?.roadNumber || "Vegvesen";
+                const isClosed = text.toLowerCase().includes("stengt") || text.toLowerCase().includes("kolonne");
+                warnings.push({ lat, lon, road, text, isClosed });
+            });
+        }
     } catch {}
 
-    if (!xmlText) {
-        try {
-            const pRes = await fetch(proxyUrl);
-            if (pRes.ok) xmlText = await pRes.text();
-        } catch {}
-    }
-
-    if (!xmlText) return new Array();
-
-    const parser = new DOMParser();
-    const doc = parser.parseFromString(xmlText, "text/xml");
-    const situations = doc.getElementsByTagName("situation");
-
-    const warnings = new Array();
-    const checkPts = new Array();
-    for (let i = 0; i < routeCoords.length; i += 20) checkPts.push(routeCoords.at(i));
-
-    for (let i = 0; i < situations.length; i++) {
-        const sit = situations.item(i);
-        const latEl = sit.getElementsByTagName("latitude").item(0);
-        const lonEl = sit.getElementsByTagName("longitude").item(0);
-        if (!latEl || !lonEl) continue;
-
-        const lat = parseFloat(latEl.textContent);
-        const lon = parseFloat(lonEl.textContent);
-
-        // Sjekk om meldingen er innenfor ca. 18 km fra ruten
-        const isNear = checkPts.some(c => Math.abs(c.at(1) - lat) < 0.16 && Math.abs(c.at(0) - lon) < 0.25);
-        if (!isNear) continue;
-
-        const commentEl = sit.getElementsByTagName("comment").item(0);
-        const roadEl = sit.getElementsByTagName("roadNumber").item(0);
-        const text = commentEl ? commentEl.textContent.trim() : "Trafikkmelding fra Statens vegvesen";
-        const road = roadEl ? roadEl.textContent.trim() : "Vegvesen";
-        const isClosed = text.toLowerCase().includes("stengt") || text.toLowerCase().includes("kolonne");
-
-        warnings.push({ lat, lon, road, text, isClosed });
-    }
+    // Lagre tilkoblingsstatus globalt så app.js kan vise den i statuslinjen
+    window.svvConnected = apiConnected;
     return warnings;
 }
+
