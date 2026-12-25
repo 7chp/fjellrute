@@ -48,7 +48,7 @@ async function analyserBesteTid() {
         const candidates = new Array();
 
         for (let d = -flexBefore; d <= flexAfter; d++) {
-            for (let hour = 0; hour < 24; hour += 2) {
+            for (let hour = 0; hour < 24; hour += 1) {
                 const dep = new Date(baseDate);
                 dep.setDate(baseDate.getDate() + d);
                 dep.setHours(hour, 0, 0, 0);
