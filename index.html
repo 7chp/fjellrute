@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fjellrute – Vær og trafikkmeldinger langs ruten</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div id="controls">
+    <div class="search-wrapper">
+        <div class="input-group">
+            <input type="text" id="start" placeholder="Fra (skriv eller velg 📍)" autocomplete="off">
+            <button class="pin-btn" id="pickStartBtn" onclick="startMapPick('start')" title="Velg start i kart">📍</button>
+        </div>
+        <div class="suggestions" id="start-suggestions"></div>
+    </div>
+
+    <div class="search-wrapper">
+        <div class="input-group">
+            <input type="text" id="end" placeholder="Til (skriv eller velg 🏁)" autocomplete="off">
+            <button class="pin-btn" id="pickEndBtn" onclick="startMapPick('end')" title="Velg mål i kart">🏁</button>
+        </div>
+        <div class="suggestions" id="end-suggestions"></div>
+    </div>
+
+    <select id="timeType">
+        <option value="depart">Avgang</option>
+        <option value="arrive">Ankomst</option>
+    </select>
+    <input type="datetime-local" id="timeInput">
+    <button class="primary" onclick="beregnRute()">Sjekk vær</button>
+    <button class="toggle-ai-btn" id="toggleAiBtn" onclick="toggleAiDrawer()">✨ KI-planlegger <span id="aiArrow">▾</span></button>
+
+    <div id="status-box">
+        <div class="spinner" id="spinner"></div>
+        <span id="status">Velg start og mål</span>
+    </div>
+</div>
+
+<div id="ai-drawer" class="collapsed">
+    <div id="ai-bar">
+        <label>Dager før: 
+            <select id="flexBefore">
+                <option value="0" selected>0 dager</option>
+                <option value="1">-1 dag</option>
+                <option value="2">-2 dager</option>
+                <option value="3">-3 dager</option>
+            </select>
+        </label>
+        <label>Dager etter: 
+            <select id="flexAfter">
+                <option value="0">0 dager</option>
+                <option value="1" selected>+1 dag</option>
+                <option value="2">+2 dager</option>
+                <option value="3">+3 dager</option>
+            </select>
+        </label>
+        <label>Tidligst avreise: <input type="time" id="earliestDep" value="07:00"></label>
+        <label>Senest fremme: <input type="time" id="latestArr" value="22:00"></label>
+        <button class="ai-btn" onclick="analyserBesteTid()">✨ Finn beste kjøretid</button>
+    </div>
+    <div id="ai-panel"></div>
+</div>
+
+<div id="map"></div>
+<div id="ad-banner">Annonseplass (Klar for Google AdSense når nettsiden lanseres)</div>
+
+<script src="api.js"></script>
+<script src="vegvesen.js"></script>
+<script src="app.js"></script>
+<script src="ai-planner.js"></script>
+</body>
+</html>
